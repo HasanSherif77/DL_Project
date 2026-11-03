@@ -1,0 +1,13 @@
+# Transfer learning, frozen backbone: only the classification head is trained (linear-probe style).
+# Compare with cls_resnet18.yaml (full fine-tuning) to show what fine-tuning adds.
+base: base.yaml
+run_name: resnet18_frozen
+
+model:
+  name: resnet18
+  pretrained: true
+
+train:
+  epochs: 15
+  lr: 0.003
+  freeze_encoder_epochs: -1

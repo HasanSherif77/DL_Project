@@ -1,0 +1,18 @@
+# Offline sanity check of the tuning code (4 tiny trials per method, synthetic data):
+#   python -m src.cli tune --config configs/smoke_tune.yaml --method both
+base: smoke.yaml
+run_name: smoke_tune
+
+tuning:
+  metric: val_acc
+  epochs: 2
+  train_fraction: 1.0
+  seed: 0
+  grid:
+    train.lr: [0.002, 0.01]
+    model.dropout: [0.0, 0.3]
+  random:
+    n_trials: 4
+    space:
+      train.lr: {type: loguniform, low: 0.001, high: 0.02}
+      model.dropout: {type: uniform, low: 0.0, high: 0.4}

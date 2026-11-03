@@ -1,0 +1,21 @@
+# Same idea as tune.yaml but for the from-scratch encoder (needs larger learning rates, more epochs).
+#   python -m src.cli tune --config configs/tune_scratch.yaml --method both
+base: cls_scratch.yaml
+run_name: tune_scratch
+
+tuning:
+  metric: val_acc
+  epochs: 15
+  train_fraction: 1.0
+  seed: 0
+  grid:                   # 3 x 2 x 2 = 12 trials
+    train.lr: [0.001, 0.003, 0.01]
+    train.weight_decay: [0.01, 0.05]
+    model.dropout: [0.1, 0.4]
+  random:
+    n_trials: 12
+    space:
+      train.lr: {type: loguniform, low: 0.0005, high: 0.02}
+      train.weight_decay: {type: loguniform, low: 0.001, high: 0.1}
+      model.dropout: {type: uniform, low: 0.0, high: 0.5}
+      data.batch_size: {type: choice, values: [32, 64]}

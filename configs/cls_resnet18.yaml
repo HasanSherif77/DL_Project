@@ -1,0 +1,12 @@
+# Transfer learning: ImageNet-pretrained ResNet-18, fully fine-tuned (small lr for the encoder).
+base: base.yaml
+run_name: resnet18_finetune
+
+model:
+  name: resnet18
+  pretrained: true
+
+train:
+  epochs: 20
+  lr: 0.001
+  encoder_lr_mult: 0.1

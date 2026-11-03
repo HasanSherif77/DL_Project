@@ -1,0 +1,12 @@
+# EfficientNet-B0: small and fast on a free T4.
+base: base.yaml
+run_name: efficientnet_b0_finetune
+
+model:
+  name: efficientnet_b0
+  pretrained: true
+
+train:
+  epochs: 20
+  lr: 0.002
+  encoder_lr_mult: 0.1

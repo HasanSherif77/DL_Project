@@ -1,0 +1,16 @@
+# ResNet-50, two-phase transfer learning: head only for 3 epochs, then the whole network.
+base: base.yaml
+run_name: resnet50_finetune
+
+data:
+  batch_size: 32
+
+model:
+  name: resnet50
+  pretrained: true
+
+train:
+  epochs: 20
+  lr: 0.001
+  encoder_lr_mult: 0.1
+  freeze_encoder_epochs: 3
