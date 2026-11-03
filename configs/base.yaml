@@ -1,0 +1,82 @@
+# Shared defaults. Every other config starts with `base: base.yaml` and only lists what it changes.
+# Any value can be overridden from the command line:  --override train.lr=0.0003 data.batch_size=32
+
+seed: 42
+device: auto              # auto | cpu | cuda
+
+paths:
+  outputs: outputs        # figures, logs, checkpoints (not committed to git)
+
+data:
+  source: hf              # hf (default CUB-200-2011) | folder (your own dataset) | synthetic (tests)
+  hf_train: Multimodal-Fatima/CUB_train
+  hf_test: Multimodal-Fatima/CUB_test
+  cache_dir: null         # set to a Drive folder on Colab to avoid re-downloading
+  image_size: 224
+  resize_size: 256        # eval: resize to 256 then center-crop 224
+  mean: [0.485, 0.456, 0.406]   # ImageNet statistics (needed by the pretrained models)
+  std: [0.229, 0.224, 0.225]
+  val_fraction: 0.15      # carved out of the TRAIN split, stratified by class. Test is never used for tuning.
+  train_fraction: 1.0     # <1.0 trains on a stratified subset (used by hyperparameter tuning to save time)
+  batch_size: 64
+  eval_batch_size: 128
+  num_workers: 2          # Colab / Kaggle have 2 CPU cores
+  augmentation:
+    preset: standard      # none | light | standard | strong (see src/data/transforms.py)
+  synthetic:              # only used when source: synthetic
+    num_classes: 5
+    train_per_class: 16
+    test_per_class: 6
+    image_size: 64
+  folder:                 # only used when source: folder  (root/<class_name>/*.jpg)
+    train_dir: data/train
+    test_dir: data/test
+
+model:
+  name: resnet18          # scratch_resnet | resnet18 | resnet50 | efficientnet_b0 | convnext_tiny
+  pretrained: true
+  dropout: 0.2
+  scratch:                # architecture of the from-scratch encoder
+    widths: [32, 64, 128, 256]
+    blocks: [2, 2, 2, 2]
+    stem_channels: 32
+
+train:
+  epochs: 20
+  optimizer: adamw        # adamw | sgd
+  lr: 0.001
+  weight_decay: 0.01
+  encoder_lr_mult: 1.0    # lr of the encoder = lr * this (use 0.1 when fine-tuning pretrained models)
+  no_decay_norm_bias: true
+  scheduler: cosine       # cosine | step | none
+  warmup_epochs: 1
+  min_lr_ratio: 0.01
+  label_smoothing: 0.1
+  grad_clip: 1.0
+  amp: true               # mixed precision (only used on GPU)
+  freeze_encoder_epochs: 0   # 0 = fine-tune from the start, N = train only the head for N epochs, -1 = encoder always frozen
+  early_stopping_patience: 0 # 0 = disabled
+  deterministic: false
+
+tracking:
+  backend: mlflow         # mlflow | none
+  uri: null               # null -> sqlite:///<outputs>/mlflow.db
+  experiment: cub-milestone1
+  log_checkpoints: false  # true uploads best.pt to MLflow too (big); the path is always logged
+
+eda:
+  max_images: null        # set e.g. 500 for a quick EDA run
+  num_sample_images: 12
+  num_aug_images: 4
+
+caption_cleaning:
+  lowercase: true
+  strip_punctuation: true
+  min_words: 3
+  max_words: 60
+  dedupe: true
+  typo_correction: true
+  typo_rare_max_count: 2
+  typo_known_min_count: 5
+  typo_min_len: 4
+  variant_map: {grey: gray, greyish: grayish}

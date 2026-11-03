@@ -1,0 +1,18 @@
+# Baseline: our own small ResNet-style CNN trained from scratch (no pretrained weights).
+base: base.yaml
+run_name: scratch_resnet
+
+data:
+  augmentation:
+    preset: strong        # small data + no pretraining -> strong regularisation
+
+model:
+  name: scratch_resnet
+  pretrained: false
+  dropout: 0.3
+
+train:
+  epochs: 60
+  lr: 0.003
+  weight_decay: 0.05
+  warmup_epochs: 3
