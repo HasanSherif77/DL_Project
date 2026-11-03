@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.venv/
+venv/
+
+# Experiment outputs (large files are shared through Google Drive, not git)
+outputs/*
+!outputs/.gitkeep
+mlruns/
+mlartifacts/
+*.db
+*.pt
+*.pth
+*.ckpt
+
+# Data / caches
+data/
+.cache/
+hf_cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
