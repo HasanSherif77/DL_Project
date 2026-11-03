@@ -1,0 +1,36 @@
+# Published results to benchmark against (Section 5.11 of the project brief).
+# Numbers below were read from the cited papers (TransFG Table 1; B-CNN abstract). RE-CHECK each one
+# against the paper before you put it in your report - you must be able to defend them at the discussion.
+#
+# Fair comparison checklist (explain it in the report):
+#   * same split: our TEST set is the official CUB-200-2011 test split, so results reported on the
+#     official split are comparable. Tuning used a validation set carved from TRAIN only.
+#   * same metric: top-1 accuracy over the 200 classes.
+#   * same kind of model: note the backbone, input size and whether ImageNet pretraining was used.
+#   * note extras that make a number not directly comparable (bounding boxes, part annotations,
+#     much larger input size, extra training data, multi-crop test time augmentation).
+#
+# Papers worth looking up (read the numbers from the paper yourself):
+#   - Wah et al., "The Caltech-UCSD Birds-200-2011 Dataset" (2011)          -> the dataset
+#   - Lin et al., "Bilinear CNN Models for Fine-grained Visual Recognition" (ICCV 2015)
+#   - He et al., "TransFG: A Transformer Architecture for Fine-grained Recognition" (AAAI 2022)
+#   - He et al., "Deep Residual Learning for Image Recognition" (CVPR 2016)   -> ResNet
+#   - Tan & Le, "EfficientNet" (ICML 2019)  and  Liu et al., "A ConvNet for the 2020s" (CVPR 2022) -> ConvNeXt
+#
+references:
+  - name: "ResNet-50 (as reported in TransFG, Table 1)"
+    source: "He et al., TransFG, AAAI 2022, https://arxiv.org/abs/2103.07976 (Table 1)"
+    top1_accuracy: 84.5
+    notes: "ResNet-50, ImageNet-pretrained, image labels only. Closest published match to our ResNet-50 fine-tune; input size not stated in the table."
+  - name: "ViT-B_16 (as reported in TransFG, Table 1)"
+    source: "He et al., TransFG, AAAI 2022, https://arxiv.org/abs/2103.07976 (Table 1)"
+    top1_accuracy: 90.3
+    notes: "Vision Transformer, large-scale pretraining, higher input resolution than ours - not directly comparable to a 224px ResNet."
+  - name: "TransFG (ViT-B_16)"
+    source: "He et al., TransFG, AAAI 2022, https://arxiv.org/abs/2103.07976 (Table 1)"
+    top1_accuracy: 91.7
+    notes: "448x448 input, part-selection module, image labels only. State-of-the-art style upper reference."
+  - name: "Bilinear CNN"
+    source: "Lin et al., ICCV 2015, https://openaccess.thecvf.com/content_iccv_2015/html/Lin_Bilinear_CNN_Models_ICCV_2015_paper.html"
+    top1_accuracy: 84.1
+    notes: "Abstract reports 84.1% accuracy on CUB-200-2011 using category labels only (no boxes or parts); the abstract does not say 'top-1' explicitly - confirm in the paper body."
