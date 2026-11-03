@@ -1,0 +1,24 @@
+# Hyperparameter tuning of the fine-tuned ResNet-18 with BOTH Grid Search and Random Search.
+# Both methods get the same budget (12 trials) and cover the same ranges, so the comparison is fair.
+#   python -m src.cli tune --config configs/tune.yaml --method both
+#
+# Keys are dotted config paths. The test set is never used here: the score is the VALIDATION accuracy.
+base: cls_resnet18.yaml
+run_name: tune_resnet18
+
+tuning:
+  metric: val_acc
+  epochs: 6               # short runs: tuning needs a ranking of configs, not the final accuracy
+  train_fraction: 1.0     # lower this (e.g. 0.5) if trials are too slow
+  seed: 0
+  grid:                   # 3 x 2 x 2 = 12 trials
+    train.lr: [0.0003, 0.001, 0.003]
+    train.weight_decay: [0.0001, 0.01]
+    model.dropout: [0.0, 0.3]
+  random:
+    n_trials: 12
+    space:
+      train.lr: {type: loguniform, low: 0.0001, high: 0.005}
+      train.weight_decay: {type: loguniform, low: 0.00001, high: 0.1}
+      model.dropout: {type: uniform, low: 0.0, high: 0.5}
+      data.batch_size: {type: choice, values: [32, 64]}

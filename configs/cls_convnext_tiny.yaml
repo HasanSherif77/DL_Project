@@ -1,0 +1,16 @@
+# ConvNeXt-Tiny: modern convnet, usually the strongest of the four on CUB.
+base: base.yaml
+run_name: convnext_tiny_finetune
+
+data:
+  batch_size: 32
+
+model:
+  name: convnext_tiny
+  pretrained: true
+
+train:
+  epochs: 20
+  lr: 0.0005
+  weight_decay: 0.05
+  encoder_lr_mult: 0.1
