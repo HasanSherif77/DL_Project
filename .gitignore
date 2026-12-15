@@ -18,7 +18,7 @@ mlartifacts/
 *.ckpt
 
 # Data / caches
-data/
+/data/
 .cache/
 hf_cache/
 
