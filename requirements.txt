@@ -10,3 +10,5 @@ pyyaml
 tqdm
 Pillow
 pytest
+# optional: only for the BLIP open-source captioning benchmark (python -m src.cli benchmark --task caption)
+# transformers>=4.40
