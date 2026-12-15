@@ -124,6 +124,8 @@ def collect_runs(runs_dir: str | Path) -> pd.DataFrame:
     for path in sorted(Path(runs_dir).glob("*/metrics.json")):
         with open(path, encoding="utf-8") as handle:
             m = json.load(handle)
+        if m.get("task", "classification") != "classification":
+            continue                      # colourisation / captioning runs live in the same folder
         row = {
             "run_name": m["run_name"], "model": m["model"], "pretrained": m["pretrained"],
             "freeze_encoder_epochs": m.get("freeze_encoder_epochs", 0),

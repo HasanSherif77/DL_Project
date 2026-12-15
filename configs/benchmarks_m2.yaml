@@ -1,0 +1,20 @@
+# Published results for Milestone 2 benchmarking (Section 5.11). Used by:
+#   python -m src.cli benchmark --task colorization --checkpoint outputs/runs/<run>/best.pt
+#   python -m src.cli benchmark --task caption      --checkpoint outputs/runs/<run>/best.pt
+#
+# The benchmark command ALREADY runs, on our own test images with our own metric code:
+#   colourisation: our model vs the grayscale baseline
+#   captioning   : our model vs a nearest-neighbour retrieval baseline vs BLIP (open-source, zero-shot)
+#
+# Optionally add numbers reported in papers below. Only add a number you read in the paper yourself
+# and can defend at the discussion, and write in `notes` why it is NOT directly comparable
+# (different dataset / split / resolution / tokenisation / metric implementation).
+# Leave a metric out (or null) if the paper does not report it.
+#
+# Example entry (fill in real values from the paper):
+#   - name: "Some paper (dataset, resolution)"
+#     source: "Authors, Venue Year, link, Table N"
+#     psnr: null
+#     notes: "..."
+colorization: []
+caption: []
