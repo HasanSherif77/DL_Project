@@ -61,6 +61,9 @@ class UNetDecoder(nn.Module):
         final = widths[n_up] if len(widths) > n_up else max(16, in_ch // 2)
         self.final = ConvBlock(in_ch + 1, final)           # +1: the full-resolution L channel
         self.head = nn.Conv2d(final, out_channels, 1)
+        # start from "no colour" (ab = 0, i.e. the grayscale baseline) instead of random strong colours
+        nn.init.zeros_(self.head.weight)
+        nn.init.zeros_(self.head.bias)
 
     def forward(self, pyramid: list[torch.Tensor], L: torch.Tensor) -> torch.Tensor:
         feats = pyramid[::-1]

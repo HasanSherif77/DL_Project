@@ -92,13 +92,16 @@ class TransformerCaptionDecoder(CaptionDecoder):
         self.decoder = nn.TransformerDecoder(layer, num_layers)
         self.norm = nn.LayerNorm(d_model)
         self.drop = nn.Dropout(dropout)
-        self.out = nn.Linear(d_model, vocab_size)
-        self.out.weight = self.embed.weight              # weight tying: fewer parameters, better on small data
-        # with tied weights the default N(0,1) init gives huge initial logits (loss ~25 instead of
-        # ~log V); N(0, 1/d) is the usual init for tied embeddings
-        nn.init.normal_(self.embed.weight, std=d_model ** -0.5)
+        # Separate (untied) output layer. With tied input/output weights the residual stream starts
+        # dominated by the CURRENT word's embedding, so the untrained model confidently predicts
+        # "the same word again" (initial loss ~11 instead of ~log V). Untied + small output init
+        # starts at a near-uniform prediction (loss ~ log V), which trains faster and more stably.
+        nn.init.normal_(self.embed.weight, std=d_model ** -0.5)   # x sqrt(d) in forward -> unit scale
         with torch.no_grad():
             self.embed.weight[pad_idx].zero_()
+        self.out = nn.Linear(d_model, vocab_size)
+        nn.init.normal_(self.out.weight, std=0.02)
+        nn.init.zeros_(self.out.bias)
 
     def forward(self, memory, tokens):
         B, T = tokens.shape

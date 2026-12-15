@@ -1,171 +1,75 @@
-# From Pixels to Language - CSE 485 / CSE 488 Deep Learning Final Project
+<div align="center">
 
-One visual encoder, three tasks, on CUB-200-2011:
+# 🤖 AI Code Assistant
 
-* **Milestone 1** - EDA (Task 1.1) and image classification + encoder training (Task 1.2).
-* **Milestone 2** - colourisation (Task 2.1, U-Net on our encoder) and image captioning (Task 2.2,
-  frozen encoder + LSTM-attention or Transformer decoder). Both reuse the encoder trained in Milestone 1.
+**Code generation, code explanation, and voice-driven data analysis in one AI application.**
 
-> Team: _fill in names, GitHub accounts and team number_ (see `TEAM_TASKS.md`)
+[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![RAG](https://img.shields.io/badge/RAG-005B9A?style=for-the-badge)](#-how-it-works)
+[![API](https://img.shields.io/badge/API-Backend-009688?style=for-the-badge)](#-repository-structure)
 
-## 1. Setup
+</div>
+
+## 📌 Overview
+
+**AI Code Assistant** is an NLP and Generative AI project combining a RAG-based coding assistant with voice-enabled data analysis. The project is designed to help users generate and understand code and work with structured data through natural language.
+
+## ✨ Features
+
+- **Code generation:** produce code from natural-language requests.
+- **Code explanation:** explain existing code in accessible language.
+- **Retrieval-augmented assistance:** use relevant retrieved context to support answers.
+- **Voice input:** transcribe spoken requests.
+- **Natural-language data analysis:** support data-oriented queries, including SQL-related workflows.
+- **Modular backend:** separate routers and reusable modules.
+
+## 📂 Repository Structure
+
+```text
+AI-Code-Assistant/
+├── main.py
+├── ingest_humaneval.py
+├── modules/
+├── routers/
+├── static/
+├── test_chat_api.py
+├── test_explainer.py
+├── test_rag.py
+├── test_relevance.py
+├── test_router.py
+├── test_runner.py
+└── test_transcriber.py
+```
+
+## 🔄 How It Works
+
+```text
+User request (text or voice)
+          ↓
+   Input processing
+          ↓
+  Task-specific routing
+          ↓
+Code generation / explanation / RAG / data analysis
+          ↓
+      AI response
+```
+
+The codebase also includes tests for chat, explanation, retrieval, routing, code execution, and transcription components.
+
+## 🚀 Getting Started
 
 ```bash
-git clone <your-repo-url> && cd <repo>
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+git clone https://github.com/Paula737/AI-Code-Assistant.git
+cd AI-Code-Assistant
 ```
 
-On **Google Colab / Kaggle** the GPU build of PyTorch is already installed, so only run
-`pip install datasets mlflow` (see `notebooks/00_colab_quickstart.ipynb`).
+Start with **`main.py`** for the application entry point and inspect the imported modules for dependencies and configuration. This repository does not currently show a root-level `requirements.txt` in the file listing reviewed, so avoid running unverified installation commands.
 
-Check that everything works (offline, ~15 s, CPU only):
+## 🧰 Topics & Technologies
 
-```bash
-python -m pytest -q
-python -m src.cli train --task classification --config configs/smoke.yaml
-```
+`Python` · `Generative AI` · `LLMs` · `RAG` · `NLP` · `Speech Transcription` · `SQL` · `API Development`
 
-The dataset (CUB-200-2011 with captions, ~1.1 GB) downloads automatically from Hugging Face on first
-use (`Multimodal-Fatima/CUB_train` and `Multimodal-Fatima/CUB_test`). Set `data.cache_dir` to a Drive
-folder to avoid re-downloading on Colab.
+## 👤 Author
 
-## 2. Exact commands (Milestone 1)
-
-Every command accepts `--config <yaml>` and `--override key=value ...`
-(e.g. `--override train.epochs=30 data.batch_size=32`).
-
-| Step | Command |
-|---|---|
-| **1. EDA, cleaning, splits** | `python -m src.cli eda --config configs/base.yaml` |
-| **2a. Baseline CNN from scratch** | `python -m src.cli train --task classification --config configs/cls_scratch.yaml` |
-| **2b. Transfer learning (fine-tune)** | `python -m src.cli train --task classification --config configs/cls_resnet18.yaml` |
-| 2c. Frozen backbone | `python -m src.cli train --task classification --config configs/cls_resnet18_frozen.yaml` |
-| 2d. Other backbones | `configs/cls_resnet50.yaml`, `configs/cls_efficientnet_b0.yaml`, `configs/cls_convnext_tiny.yaml` |
-| **3. Hyperparameter tuning (grid + random + comparison)** | `python -m src.cli tune --config configs/tune.yaml --method both` |
-| 3b. Tuning the scratch model | `python -m src.cli tune --config configs/tune_scratch.yaml --method both` |
-| 3c. Retrain with the best found params | `python -m src.cli train --task classification --config outputs/tuning/random/best_config.yaml` |
-| **4. Compare runs / select final model** | `python -m src.cli compare` |
-| **5. Grad-CAM (correct + wrong)** | `python -m src.cli gradcam --checkpoint outputs/runs/<run>/best.pt` |
-| 6. Evaluate a checkpoint | `python -m src.cli evaluate --task classification --checkpoint outputs/runs/<run>/best.pt --split test` |
-| 7. Predict one image | `python -m src.cli predict --task classification --image bird.jpg --checkpoint outputs/runs/<run>/best.pt --gradcam` |
-| **8. Benchmark** | `python -m src.cli benchmark --backbone resnet50` (published numbers already in `configs/benchmarks.yaml`; re-check them in the papers) |
-| Experiment tracking UI | `mlflow ui --backend-store-uri sqlite:///outputs/mlflow.db` |
-
-`<run>` is the `run_name` from the config, e.g. `scratch_resnet`, `resnet18_finetune`.
-
-## 2b. Exact commands (Milestone 2)
-
-Train the Milestone 1 classifiers first: Milestone 2 loads the encoder from
-`encoder.checkpoint` (default `outputs/runs/resnet18_finetune/best.pt`; change it in the config or with
-`--override encoder.checkpoint=...` to the run you selected as final).
-
-| Step | Command |
-|---|---|
-| **Colourisation (U-Net, fine-tuned encoder)** | `python -m src.cli train --task colorization --config configs/color_unet.yaml` |
-| Colourisation, frozen encoder (ablation) | `python -m src.cli train --task colorization --config configs/color_frozen.yaml` |
-| Colourisation on the from-scratch encoder | `python -m src.cli train --task colorization --config configs/color_scratch.yaml` |
-| **Captioning (Transformer decoder)** | `python -m src.cli train --task caption --config configs/cap_transformer.yaml` |
-| Captioning (LSTM + attention decoder) | `python -m src.cli train --task caption --config configs/cap_lstm.yaml` |
-| Captioning on the from-scratch encoder | `python -m src.cli train --task caption --config configs/cap_scratch.yaml` |
-| Compare runs / select final model | `python -m src.cli compare --task colorization` and `python -m src.cli compare --task caption` |
-| Evaluate a checkpoint | `python -m src.cli evaluate --task caption --checkpoint outputs/runs/<run>/best.pt --split test --beam 3` |
-| **Colourise one image** | `python -m src.cli predict --task colorization --image bird.jpg --checkpoint outputs/runs/color_unet_resnet18/best.pt --output colorized.png` |
-| **Caption one image** | `python -m src.cli predict --task caption --image bird.jpg --checkpoint outputs/runs/cap_transformer_resnet18/best.pt` |
-| **Benchmark colourisation** | `python -m src.cli benchmark --task colorization --checkpoint outputs/runs/color_unet_resnet18/best.pt` |
-| **Benchmark captioning** | `pip install transformers` then `python -m src.cli benchmark --task caption --checkpoint outputs/runs/cap_transformer_resnet18/best.pt` (add `--no-blip` to skip BLIP) |
-| Offline smoke tests (CPU, seconds) | `configs/smoke_color.yaml`, `configs/smoke_caption.yaml` |
-
-Every run folder (`outputs/runs/<run>/`) contains `best.pt`, `config.yaml`, `history.csv`, `metrics.json`,
-`curves.png` and example figures (colourisation: grayscale | colourised | ground truth, plus the best and
-worst test images by PSNR; captioning: generated vs reference captions, best/worst by ROUGE-L, and
-`test_captions.csv` with every generated caption). MLflow experiments: `cub-colorization`, `cub-captioning`.
-
-## 3. What each part does
-
-* **EDA** (`src/data/eda.py`): class distribution, image sizes/modes/aspect ratio, corrupted files, blur,
-  brightness, grayscale images, near-duplicates (difference hash, incl. train/test leakage), pixel mean/std,
-  caption statistics, typo detection, caption cleaning. Outputs figures + `EDA_SUMMARY.md` +
-  `eda_summary.json` in `outputs/eda/`, the split in `outputs/data/splits.json` and the cleaned captions in
-  `outputs/data/captions_clean.json` (used in Milestone 2).
-* **Validation split**: 15 % of the train split, stratified by class. The test set is never used for
-  tuning or model selection - the final model is chosen by validation accuracy.
-* **Augmentation** (`src/data/transforms.py`): presets `none / light / standard / strong`, justified in the
-  module docstring (no vertical flips, mild colour jitter because colour identifies species).
-* **Models** (`src/models/`): `scratch_resnet` (our own ResNet-style encoder), and ImageNet-pretrained
-  `resnet18`, `resnet50`, `efficientnet_b0`, `convnext_tiny`. All implement `BaseEncoder`, so they are
-  swappable and reusable as the backbone of colourisation/captioning.
-* **Transfer learning options**: full fine-tune (`encoder_lr_mult: 0.1`), frozen backbone
-  (`freeze_encoder_epochs: -1`), two-phase (`freeze_encoder_epochs: 3`).
-* **Tuning** (`src/training/tuning.py`): Grid Search and Random Search with identical budgets; produces
-  `outputs/tuning/comparison/grid_vs_random.{png,csv,json}` (best score, trials to best, time).
-* **Metrics** (`src/evaluation/metrics.py`): accuracy, top-5, macro precision/recall/F1, weighted F1,
-  confusion matrix, per-class report, most confused pairs. `METRIC_EXPLANATIONS` has the definitions for the report.
-* **Grad-CAM** (`src/visualization/gradcam.py`): implemented from scratch with hooks; figures for correct
-  predictions and the most confident wrong ones, showing the CAM for the predicted AND the true class.
-* **Tracking**: MLflow logs hyperparameters, per-epoch metrics, final metrics, curves, and the checkpoint path.
-
-### Milestone 2
-
-* **Shared encoder** (`src/models/base.py`, `registry.build_task_encoder`): every encoder exposes
-  `forward_pyramid` (feature maps at strides 2-32). Milestone 2 loads the encoder weights AND architecture
-  from a Milestone 1 classification checkpoint.
-* **Colourisation** (`src/models/colorization.py`, `src/training/colorization.py`): Lab colour space
-  (`src/data/color.py`) - input = L (the grayscale image), target = a,b. U-Net decoder with skip connections from
-  the encoder pyramid + the full-resolution L. Smooth-L1 loss on ab; images that are gray in the dataset get
-  weight 0. Encoder frozen for the first epochs, then fine-tuned with a 10x smaller learning rate.
-  Geometric augmentation only (colour jitter would corrupt the targets). Metrics
-  (`src/evaluation/colorization_metrics.py`): PSNR, SSIM, MAE (RGB), MAE on ab, colourfulness ratio -
-  always next to the grayscale baseline.
-* **Captioning** (`src/models/captioning.py`, `src/training/captioning.py`): descriptions are split and
-  cleaned with the same `CaptionCleaner` as the EDA (fitted on the training part only); word vocabulary
-  (`src/data/vocabulary.py`, `min_freq` 3). The encoder is frozen; its feature map becomes h*w visual tokens
-  projected to `d_model`. Decoders: LSTM with Bahdanau attention (Show, Attend and Tell) or a Transformer
-  decoder (cross-attention to the visual tokens, tied embeddings). Teacher forcing for training;
-  autoregressive greedy / beam search for generation. Each epoch draws one of the ~10 captions per image at random.
-  Metrics (`src/evaluation/caption_metrics.py`, implemented from the definitions and checked against nltk /
-  rouge-score): corpus BLEU-1..4, ROUGE-L, caption diversity.
-* **Training loop** (`src/training/epoch_trainer.py`): one template (optimiser groups, warm-up + cosine,
-  AMP, clipping, freeze schedule, tracking, best checkpoint on a validation metric) shared by both tasks.
-* **Benchmark** (`src/evaluation/task_benchmark.py`): same test images, same metric code - colourisation vs
-  the grayscale baseline; captioning vs a nearest-neighbour retrieval baseline and the open-source BLIP model
-  (zero-shot). Published numbers can be added to `configs/benchmarks_m2.yaml`.
-
-## 4. Project structure
-
-```
-configs/        YAML hyperparameters / run settings (base.yaml + one file per experiment)
-notebooks/      experiments only (final code is pure Python run through the CLI)
-src/
-  data/         sources (HF / folder / synthetic), splits, transforms, captions, eda, datamodule
-  data/ (M2)    color (Lab), vocabulary, task_datasets (colourisation / caption datasets)
-  models/       base encoder interface, scratch CNN, torchvision backbones, classifier, registry,
-                colorization (U-Net), captioning (LSTM-attention / Transformer decoders, beam search)
-  training/     trainer, pipeline (one full run), tuning (grid / random),
-                epoch_trainer (shared M2 loop), colorization, captioning, task_runs (comparison)
-  evaluation/   metrics, predictions, benchmark, colorization_metrics, caption_metrics, task_benchmark
-  visualization/ eda plots, result plots, Grad-CAM, task_plots (M2 figures)
-  utils/        config, seed, io, tracking (MLflow)
-  cli.py        command line entry point
-tests/          pytest unit tests
-outputs/        figures, logs, checkpoints (not committed)
-```
-
-## 5. Using a different dataset (Section 3.2 of the brief)
-
-Set `data.source: folder` and point `data.folder.train_dir` / `test_dir` to folders laid out as
-`root/<class_name>/*.jpg`. Captions (needed for Milestone 2) go in `root/captions.json` as
-`{"<class>/<file>.jpg": "caption 1\ncaption 2"}`.
-
-## 6. Reproducibility
-
-Seeds are set for python/numpy/torch/dataloader workers (`seed` in the config; `train.deterministic: true`
-for bit-exact runs). Every run folder stores its resolved `config.yaml`, `metrics.json`, `history.csv`.
-
-## 7. References
-
-See the references section of the report. Key sources: Wah et al. 2011 (CUB-200-2011), Reed et al. 2016
-(captions), He et al. 2016 (ResNet), Tan & Le 2019 (EfficientNet), Liu et al. 2022 (ConvNeXt),
-Selvaraju et al. 2017 (Grad-CAM), Ronneberger et al. 2015 (U-Net), Zhang et al. 2016 (Colorful Image
-Colorization, Lab formulation), Xu et al. 2015 (Show, Attend and Tell), Vaswani et al. 2017 (Transformer),
-Papineni et al. 2002 (BLEU), Lin 2004 (ROUGE), Li et al. 2022 (BLIP).
+**Paula Hanna** · [GitHub](https://github.com/Paula737)
