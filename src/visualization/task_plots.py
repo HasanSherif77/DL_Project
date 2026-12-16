@@ -54,21 +54,29 @@ def plot_colorization_grid(gray: np.ndarray, pred: np.ndarray, true: np.ndarray,
 
 def plot_caption_examples(images: np.ndarray, generated: Sequence[str], references: Sequence[Sequence[str]],
                           path, title: str = "", n_refs: int = 2) -> str:
-    """Image with its generated caption (bold) and a few reference captions."""
+    """Image with its generated caption (bold) above and a few reference captions below.
+
+    The references get their own row of axes, high enough for the longest text of the figure, so they
+    can never run into the title of the next image.
+    """
     n = len(images)
     cols = min(4, n)
     rows = int(np.ceil(n / cols))
-    fig, axes = plt.subplots(rows, cols, figsize=(4.2 * cols, 5.2 * rows), squeeze=False)
-    for k, ax in enumerate(axes.flat):
+    titles = [textwrap.fill("GEN: " + g, 42) for g in generated]
+    refs = ["\n".join(textwrap.fill("ref: " + r, 50) for r in list(rs)[:n_refs]) for rs in references]
+    text_h = 0.15 * max(t.count("\n") + 1 for t in refs) + 0.1        # inches needed below the images
+    title_h = 0.17 * max(t.count("\n") + 1 for t in titles) + 0.1
+    fig, axes = plt.subplots(2 * rows, cols, figsize=(4.2 * cols, (4.2 + text_h + title_h) * rows), squeeze=False,
+                             gridspec_kw={"height_ratios": [4.2, text_h] * rows})
+    for ax in axes.flat:
         ax.axis("off")
-        if k >= n:
-            continue
-        ax.imshow(np.clip(images[k], 0, 1))
-        refs = "\n".join("ref: " + textwrap.fill(r, 42) for r in list(references[k])[:n_refs])
-        ax.set_title("GEN: " + textwrap.fill(generated[k], 42), fontsize=8.5, fontweight="bold", loc="left")
-        ax.text(0, -0.03, refs, transform=ax.transAxes, fontsize=7.5, va="top", ha="left")
+    for k in range(n):
+        r, c = divmod(k, cols)
+        axes[2 * r, c].imshow(np.clip(images[k], 0, 1))
+        axes[2 * r, c].set_title(titles[k], fontsize=8.5, fontweight="bold", loc="left")
+        axes[2 * r + 1, c].text(0, 1, refs[k], transform=axes[2 * r + 1, c].transAxes, fontsize=7.5, va="top", ha="left")
     if title:
-        fig.suptitle(title)
+        fig.suptitle(title, y=1.0, va="bottom")
     return _save(fig, path)
 
 

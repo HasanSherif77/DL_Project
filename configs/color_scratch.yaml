@@ -3,7 +3,7 @@ base: color_unet.yaml
 run_name: color_unet_scratch
 
 encoder:
-  checkpoint: outputs/runs/scratch_resnet/best.pt
+  checkpoint: outputs/runs/scratch_90ep/best.pt
 
 model:
   name: scratch_resnet
