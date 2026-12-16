@@ -1,0 +1,15 @@
+# ResNet-18 with the best hyperparameters found by tuning, trained at full length (baseline: cls_resnet18.yaml).
+# Values: trial 7 of the random search of configs/tune.yaml (validation accuracy 77.6% after 6 epochs;
+# the best grid-search trial reached 77.5%).
+base: cls_resnet18.yaml
+run_name: resnet18_tuned
+
+data:
+  batch_size: 32
+
+model:
+  dropout: 0.2687
+
+train:
+  lr: 0.001676
+  weight_decay: 0.002129

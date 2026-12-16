@@ -6,6 +6,7 @@
     python -m src.cli train     --task caption        --config configs/cap_transformer.yaml
     python -m src.cli predict   --task colorization --image bird.jpg --checkpoint outputs/runs/color_unet_resnet18/best.pt
     python -m src.cli predict   --task caption      --image bird.jpg --checkpoint outputs/runs/cap_transformer_resnet18/best.pt
+    python -m src.cli predict   --task caption      --image bird.jpg --checkpoint outputs/runs/cap_lstm_resnet18_cider/best.pt --attention
     python -m src.cli evaluate  --task caption      --checkpoint outputs/runs/<run>/best.pt --split test
     python -m src.cli compare   --task colorization
     python -m src.cli benchmark --task caption      --checkpoint outputs/runs/<run>/best.pt
@@ -22,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import sys
 from pathlib import Path
 
@@ -289,6 +291,16 @@ def _predict_task(args) -> int:
         ax.axis("off")
         fig.savefig(args.output, dpi=130, bbox_inches="tight")
         print(f"Saved to {args.output}")
+    if args.attention:
+        from .visualization.attention import caption_with_attention, plot_attention
+
+        try:
+            words, attention, shown = caption_with_attention(model, vocab, img, ckpt["config"], device, args.beam)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 2
+        out = Path(args.output or "caption.png")
+        print(f"Attention maps saved to {plot_attention(words, attention, shown, out.with_name(out.stem + '_attention.png'))}")
     return 0
 
 
@@ -418,6 +430,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--checkpoint", required=True)
     p.add_argument("--topk", type=int, default=5)
     p.add_argument("--gradcam", action="store_true", help="classification: also save a Grad-CAM overlay")
+    p.add_argument("--attention", action="store_true",
+                   help="caption: also save where the LSTM decoder looked for each word")
     p.add_argument("--beam", type=int, default=None, help="caption: beam size (default from the config)")
     p.add_argument("--output", default=None, help="output image path")
     common(p)
@@ -436,6 +450,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    os.environ.setdefault("MPLBACKEND", "Agg")   # figures are only saved to files: no window system needed
     _setup_logging()
     args = build_parser().parse_args(argv)
     return int(args.func(args) or 0)
