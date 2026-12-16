@@ -27,7 +27,7 @@ from ..visualization import task_plots as TP
 from .epoch_trainer import EpochTrainer
 
 log = logging.getLogger(__name__)
-CURVE_METRICS = ("bleu4", "rouge_l", "bleu1")
+CURVE_METRICS = ("bleu4", "cider", "rouge_l", "distinct_captions")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -156,7 +156,8 @@ class CaptionTrainer(EpochTrainer):
         hyps, refs, _ = generate_for_loader(self.model, loader, self.vocab, self.device, self.ccfg,
                                             beam_size=1, amp=self.use_amp)   # greedy during training: fast
         m = caption_metrics(hyps, refs)
-        return {"loss": loss, **{k: m[k] for k in ("bleu1", "bleu4", "rouge_l", "unique_ratio")}}
+        return {"loss": loss, **{k: m[k] for k in ("bleu1", "bleu4", "rouge_l", "cider", "distinct_captions",
+                                                  "unique_ratio")}}
 
     def checkpoint_extras(self) -> dict:
         return {"task": "caption", "vocab": self.vocab.to_list(), "encoder_info": self.encoder_info}

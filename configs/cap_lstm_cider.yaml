@@ -1,0 +1,7 @@
+# LSTM + attention captioner, checkpoint selected on CIDEr instead of BLEU-4.
+# BLEU-4 prefers generic sentences that fit every bird; CIDEr gives credit for image-specific phrases.
+base: cap_lstm.yaml
+run_name: cap_lstm_resnet18_cider
+
+train:
+  monitor: cider

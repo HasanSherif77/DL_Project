@@ -8,7 +8,11 @@
 * ROUGE-L (Lin, 2004) - F-measure of the Longest Common Subsequence between the caption and a
   reference (beta = 1.2 as in the COCO toolkit), best reference per image, averaged over images.
   Rewards getting the words in the right order without requiring them to be contiguous.
-* Diversity - share of distinct generated captions and distinct-1/2 (distinct uni/bigrams / total).
+* CIDEr-D (Vedantam et al., 2015) - similarity of the caption to the references where every n-gram
+  (n = 1..4) is weighted by TF-IDF: an n-gram that appears in the references of nearly every image
+  ("this bird has") is worth almost nothing, one that is specific to few images ("a bright red crest")
+  is worth a lot. It therefore does not reward the generic sentences that BLEU rewards on CUB.
+* Diversity - number of distinct captions, share of distinct generated captions and distinct-1/2 (distinct uni/bigrams / total).
   Not a quality score: models trained with cross-entropy tend to repeat one "safe" caption for many
   images; this makes that visible.
 
@@ -27,6 +31,9 @@ METRIC_EXPLANATIONS = {
     "bleu3": "Corpus BLEU-3 (0-1).",
     "bleu4": "Corpus BLEU-4: the standard captioning BLEU; rewards correct 4-word phrases (0-1).",
     "rouge_l": "ROUGE-L F-score of the longest common subsequence with the best reference (0-1).",
+    "cider": "CIDEr-D: TF-IDF weighted n-gram similarity to the references (0-10, higher is better). "
+             "IDF comes from the evaluated split, so only compare values computed on the same split.",
+    "distinct_captions": "Number of different captions generated for the whole split.",
     "unique_ratio": "Fraction of images whose generated caption is not shared with another image.",
     "distinct1": "Distinct unigrams / generated unigrams (lexical diversity).",
     "distinct2": "Distinct bigrams / generated bigrams.",
@@ -96,6 +103,47 @@ def rouge_l(hypothesis: str, references: Sequence[str], beta: float = 1.2) -> fl
     return best
 
 
+def _tfidf(words: Sequence[str], df: Sequence[Counter], log_n: float) -> tuple[list[dict], list[float]]:
+    """TF-IDF vector and its norm for every n-gram order (one entry of ``df`` per order)."""
+    vecs = [{g: c * (log_n - math.log(max(1, df_n[g]))) for g, c in _ngrams(words, n).items()}
+            for n, df_n in enumerate(df, start=1)]
+    return vecs, [math.sqrt(sum(v * v for v in vec.values())) for vec in vecs]
+
+
+def cider_d(hypotheses: Sequence[str], references: Sequence[Sequence[str]], max_n: int = 4,
+            sigma: float = 6.0) -> list[float]:
+    """CIDEr-D of every caption (0-10). The corpus score is the mean.
+
+    The document frequency of an n-gram is the number of IMAGES with at least one reference that
+    contains it, counted on the given references. The "-D" variant clips the hypothesis weight at
+    the reference weight (repeating a word does not help) and applies a Gaussian length penalty.
+    With a single image every IDF is 0, so the score is only meaningful for a whole split.
+    """
+    if len(hypotheses) != len(references):
+        raise ValueError("one list of references per hypothesis is required")
+    refs = [[r.split() for r in rs if r.strip()] for rs in references]
+    df = [Counter() for _ in range(max_n)]
+    for rs in refs:
+        for n in range(1, max_n + 1):
+            df[n - 1].update({g for r in rs for g in _ngrams(r, n)})
+    log_n = math.log(max(1, len(refs)))
+
+    scores = []
+    for hyp, rs in zip(hypotheses, refs):
+        h = hyp.split()
+        h_vecs, h_norms = _tfidf(h, df, log_n)
+        total = 0.0
+        for r in rs:
+            r_vecs, r_norms = _tfidf(r, df, log_n)
+            penalty = math.exp(-((len(h) - len(r)) ** 2) / (2 * sigma ** 2))
+            for hv, hn, rv, rn in zip(h_vecs, h_norms, r_vecs, r_norms):
+                if hn > 0 and rn > 0:
+                    dot = sum(min(w, rv[g]) * rv[g] for g, w in hv.items() if g in rv)
+                    total += penalty * dot / (hn * rn)
+        scores.append(10.0 * total / (max_n * len(rs)) if rs else 0.0)
+    return scores
+
+
 def diversity(hypotheses: Sequence[str]) -> dict[str, float]:
     counts = Counter(hypotheses)
     uni, bi = Counter(), Counter()
@@ -105,6 +153,7 @@ def diversity(hypotheses: Sequence[str]) -> dict[str, float]:
         bi.update(_ngrams(w, 2))
     n = max(1, len(hypotheses))
     return {
+        "distinct_captions": float(len(counts)),
         "unique_ratio": sum(1 for h in hypotheses if counts[h] == 1) / n,
         "distinct1": len(uni) / max(1, sum(uni.values())),
         "distinct2": len(bi) / max(1, sum(bi.values())),
@@ -116,5 +165,7 @@ def caption_metrics(hypotheses: Sequence[str], references: Sequence[Sequence[str
     out = corpus_bleu(hypotheses, references)
     scores = [rouge_l(h, r) for h, r in zip(hypotheses, references)]
     out["rouge_l"] = sum(scores) / max(1, len(scores))
+    cider = cider_d(hypotheses, references)
+    out["cider"] = sum(cider) / max(1, len(cider))
     out.update(diversity(hypotheses))
     return out
