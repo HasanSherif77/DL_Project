@@ -1,0 +1,7 @@
+# Ablation: encoder completely frozen, only the U-Net decoder is trained.
+# Shows how much fine-tuning the encoder on grayscale input helps.
+base: color_unet.yaml
+run_name: color_unet_resnet18_frozen
+
+train:
+  freeze_encoder_epochs: -1

@@ -1,0 +1,16 @@
+# Colourisation with the FROM-SCRATCH encoder of Milestone 1 (compare with color_unet.yaml).
+base: color_unet.yaml
+run_name: color_unet_scratch
+
+encoder:
+  checkpoint: outputs/runs/scratch_resnet/best.pt
+
+model:
+  name: scratch_resnet
+  pretrained: false
+
+colorization:
+  decoder_channels: [128, 64, 32, 32]
+
+train:
+  encoder_lr_mult: 0.5    # a weaker encoder benefits from adapting more

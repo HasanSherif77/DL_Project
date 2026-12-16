@@ -1,0 +1,36 @@
+# Task 2.1 - colourisation with a U-Net whose encoder is our Milestone 1 classifier encoder.
+#   python -m src.cli train --task colorization --config configs/color_unet.yaml
+# Change encoder.checkpoint to the run you selected as final in Milestone 1.
+base: base.yaml
+run_name: color_unet_resnet18
+
+encoder:
+  checkpoint: outputs/runs/resnet18_finetune/best.pt   # null -> uses model.* below (ImageNet weights)
+
+model:                    # only used when encoder.checkpoint is null
+  name: resnet18
+  pretrained: true
+
+data:
+  batch_size: 32
+  eval_batch_size: 64
+  max_test_images: null   # e.g. 1000 for a faster test evaluation
+
+colorization:
+  decoder_channels: [256, 128, 64, 32]
+  huber_beta: 0.05        # smooth-L1 on normalised ab (|a|,|b| / 110)
+  min_chroma: 2.0         # images whose mean chroma is below this are (almost) gray -> ignored in the loss
+  num_examples: 6
+
+train:
+  epochs: 25
+  lr: 0.001               # decoder learning rate
+  encoder_lr_mult: 0.1    # the pretrained encoder is fine-tuned 10x slower
+  freeze_encoder_epochs: 2   # first train the new decoder only, then fine-tune everything
+  weight_decay: 0.0001
+  warmup_epochs: 1
+  monitor: psnr           # checkpoint kept on the best validation PSNR
+  label_smoothing: 0.0
+
+tracking:
+  experiment: cub-colorization

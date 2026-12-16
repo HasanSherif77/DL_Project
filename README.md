@@ -1,7 +1,10 @@
 # From Pixels to Language - CSE 485 / CSE 488 Deep Learning Final Project
 
-Milestone 1: **EDA (Task 1.1)** and **image classification + encoder training (Task 1.2)** on
-CUB-200-2011. Colourisation and captioning (Milestone 2) will reuse the encoder trained here.
+One visual encoder, three tasks, on CUB-200-2011:
+
+* **Milestone 1** - EDA (Task 1.1) and image classification + encoder training (Task 1.2).
+* **Milestone 2** - colourisation (Task 2.1, U-Net on our encoder) and image captioning (Task 2.2,
+  frozen encoder + LSTM-attention or Transformer decoder). Both reuse the encoder trained in Milestone 1.
 
 > Team: _fill in names, GitHub accounts and team number_ (see `TEAM_TASKS.md`)
 
@@ -51,6 +54,80 @@ Every command accepts `--config <yaml>` and `--override key=value ...`
 
 `<run>` is the `run_name` from the config, e.g. `scratch_resnet`, `resnet18_finetune`.
 
+## 2b. Exact commands (Milestone 2)
+
+Train the Milestone 1 classifiers first: Milestone 2 loads the encoder from
+`encoder.checkpoint` (default `outputs/runs/resnet18_finetune/best.pt`; change it in the config or with
+`--override encoder.checkpoint=...` to the run you selected as final).
+
+| Step | Command |
+|---|---|
+| **Colourisation (U-Net, fine-tuned encoder)** | `python -m src.cli train --task colorization --config configs/color_unet.yaml` |
+| Colourisation, frozen encoder (ablation) | `python -m src.cli train --task colorization --config configs/color_frozen.yaml` |
+| Colourisation on the from-scratch encoder | `python -m src.cli train --task colorization --config configs/color_scratch.yaml` |
+| **Captioning (Transformer decoder)** | `python -m src.cli train --task caption --config configs/cap_transformer.yaml` |
+| Captioning (LSTM + attention decoder) | `python -m src.cli train --task caption --config configs/cap_lstm.yaml` |
+| Captioning on the from-scratch encoder | `python -m src.cli train --task caption --config configs/cap_scratch.yaml` |
+| Compare runs / select final model | `python -m src.cli compare --task colorization` and `python -m src.cli compare --task caption` |
+| Evaluate a checkpoint | `python -m src.cli evaluate --task caption --checkpoint outputs/runs/<run>/best.pt --split test --beam 3` |
+| **Colourise one image** | `python -m src.cli predict --task colorization --image bird.jpg --checkpoint outputs/runs/color_unet_resnet18/best.pt --output colorized.png` |
+| **Caption one image** | `python -m src.cli predict --task caption --image bird.jpg --checkpoint outputs/runs/cap_transformer_resnet18/best.pt` |
+| **Benchmark colourisation** | `python -m src.cli benchmark --task colorization --checkpoint outputs/runs/color_unet_resnet18/best.pt` |
+| **Benchmark captioning** | `pip install transformers` then `python -m src.cli benchmark --task caption --checkpoint outputs/runs/cap_transformer_resnet18/best.pt` (add `--no-blip` to skip BLIP) |
+| Offline smoke tests (CPU, seconds) | `configs/smoke_color.yaml`, `configs/smoke_caption.yaml` |
+
+Every run folder (`outputs/runs/<run>/`) contains `best.pt`, `config.yaml`, `history.csv`, `metrics.json`,
+`curves.png` and example figures (colourisation: grayscale | colourised | ground truth, plus the best and
+worst test images by PSNR; captioning: generated vs reference captions, best/worst by ROUGE-L, and
+`test_captions.csv` with every generated caption). MLflow experiments: `cub-colorization`, `cub-captioning`.
+
+## Results (Kaggle, 2x T4, seed 42)
+
+Trained models, logs and all figures: **[Google Drive](https://drive.google.com/drive/folders/19k55tb04HYm3n8gG9hjNBad3my056PY1?usp=sharing)** (`outputs/runs/<run>/best.pt`).
+The final model of every task is selected on the **validation** split; the test split is used once at the end.
+
+### Milestone 1 - classification (200 species, 5,794 test images)
+
+| Model | Pretrained | Params | Val acc | Test acc | Test top-5 | Test macro F1 |
+|---|---|---|---|---|---|---|
+| **ConvNeXt-Tiny** (selected) | ImageNet | 28.0M | 85.8% | **83.9%** | 95.9% | 0.838 |
+| ResNet-50 | ImageNet | 23.9M | 82.1% | 82.1% | 95.0% | 0.820 |
+| ResNet-18 | ImageNet | 11.3M | 78.3% | 76.1% | 93.2% | 0.760 |
+| Scratch ResNet, 90 epochs | no | 2.9M | 55.4% | 53.5% | 79.9% | 0.531 |
+| Scratch ResNet, 60 epochs | no | 2.9M | 49.5% | 48.4% | 76.4% | 0.477 |
+
+Transfer learning adds about 23-30 points over the same data trained from scratch.
+Hyperparameter tuning (grid and random search, 12 trials each, 6 epochs per trial) is in `outputs/tuning/`.
+
+### Milestone 2 - colourisation (test split)
+
+| Model | PSNR (dB) | SSIM | MAE_ab | Colourfulness ratio |
+|---|---|---|---|---|
+| **U-Net + ResNet-18, fine-tuned** (selected) | **24.25** | **0.937** | **8.53** | 0.71 |
+| U-Net + ResNet-18, frozen | 24.08 | 0.936 | 8.75 | 0.61 |
+| U-Net + scratch encoder | 23.90 | 0.935 | 9.09 | 0.62 |
+| Grayscale baseline (a = b = 0) | 22.63 | 0.928 | 11.23 | 0.00 |
+
+### Milestone 2 - captioning (test split)
+
+| Model | BLEU-1 | BLEU-4 | ROUGE-L |
+|---|---|---|---|
+| Transformer + ResNet-18 | **0.922** | 0.648 | 0.737 |
+| **LSTM + attention + ResNet-18** (best validation BLEU-4: 0.683) | 0.911 | **0.665** | **0.739** |
+| Transformer + scratch encoder | 0.915 | 0.651 | 0.736 |
+| Nearest-neighbour retrieval (same encoder) | 0.721 | 0.219 | 0.458 |
+| BLIP base, zero-shot | 0.286 | 0.015 | 0.287 |
+
+**Limitation.** The decoders learn a small set of sentence templates and fill in the colours and the beak
+shape from the image ("this bird has wings that are gray and has a yellow bill"). The colours are usually
+right, but the test set gets only 76 distinct captions. The reason is that the checkpoint is selected on
+BLEU-4, and in CUB, whose reference captions are very similar to each other, BLEU-4 rewards generic
+sentences: validation BLEU-4 fluctuates between epochs while the validation loss keeps falling and the
+captions become more diverse (Transformer: share of validation images with a caption no other image gets, 0.5% at epoch 1, 23% at
+epoch 20, 1.5% at the selected epoch 10). Selecting on CIDEr, which down-weights n-grams
+common to all images, is the natural next step. BLIP scores low because it writes short captions in another
+style ("a bird sitting on a branch"), not because it sees the image badly.
+
 ## 3. What each part does
 
 * **EDA** (`src/data/eda.py`): class distribution, image sizes/modes/aspect ratio, corrupted files, blur,
@@ -75,6 +152,32 @@ Every command accepts `--config <yaml>` and `--override key=value ...`
   predictions and the most confident wrong ones, showing the CAM for the predicted AND the true class.
 * **Tracking**: MLflow logs hyperparameters, per-epoch metrics, final metrics, curves, and the checkpoint path.
 
+### Milestone 2
+
+* **Shared encoder** (`src/models/base.py`, `registry.build_task_encoder`): every encoder exposes
+  `forward_pyramid` (feature maps at strides 2-32). Milestone 2 loads the encoder weights AND architecture
+  from a Milestone 1 classification checkpoint.
+* **Colourisation** (`src/models/colorization.py`, `src/training/colorization.py`): Lab colour space
+  (`src/data/color.py`) - input = L (the grayscale image), target = a,b. U-Net decoder with skip connections from
+  the encoder pyramid + the full-resolution L. Smooth-L1 loss on ab; images that are gray in the dataset get
+  weight 0. Encoder frozen for the first epochs, then fine-tuned with a 10x smaller learning rate.
+  Geometric augmentation only (colour jitter would corrupt the targets). Metrics
+  (`src/evaluation/colorization_metrics.py`): PSNR, SSIM, MAE (RGB), MAE on ab, colourfulness ratio -
+  always next to the grayscale baseline.
+* **Captioning** (`src/models/captioning.py`, `src/training/captioning.py`): descriptions are split and
+  cleaned with the same `CaptionCleaner` as the EDA (fitted on the training part only); word vocabulary
+  (`src/data/vocabulary.py`, `min_freq` 3). The encoder is frozen; its feature map becomes h*w visual tokens
+  projected to `d_model`. Decoders: LSTM with Bahdanau attention (Show, Attend and Tell) or a Transformer
+  decoder (cross-attention to the visual tokens). Teacher forcing for training;
+  autoregressive greedy / beam search for generation. Each epoch draws one of the ~10 captions per image at random.
+  Metrics (`src/evaluation/caption_metrics.py`, implemented from the definitions and checked against nltk /
+  rouge-score): corpus BLEU-1..4, ROUGE-L, caption diversity.
+* **Training loop** (`src/training/epoch_trainer.py`): one template (optimiser groups, warm-up + cosine,
+  AMP, clipping, freeze schedule, tracking, best checkpoint on a validation metric) shared by both tasks.
+* **Benchmark** (`src/evaluation/task_benchmark.py`): same test images, same metric code - colourisation vs
+  the grayscale baseline; captioning vs a nearest-neighbour retrieval baseline and the open-source BLIP model
+  (zero-shot). Published numbers can be added to `configs/benchmarks_m2.yaml`.
+
 ## 4. Project structure
 
 ```
@@ -82,10 +185,13 @@ configs/        YAML hyperparameters / run settings (base.yaml + one file per ex
 notebooks/      experiments only (final code is pure Python run through the CLI)
 src/
   data/         sources (HF / folder / synthetic), splits, transforms, captions, eda, datamodule
-  models/       base encoder interface, scratch CNN, torchvision backbones, classifier, registry
-  training/     trainer, pipeline (one full run), tuning (grid / random)
-  evaluation/   metrics, predictions, benchmark
-  visualization/ eda plots, result plots, Grad-CAM
+  data/ (M2)    color (Lab), vocabulary, task_datasets (colourisation / caption datasets)
+  models/       base encoder interface, scratch CNN, torchvision backbones, classifier, registry,
+                colorization (U-Net), captioning (LSTM-attention / Transformer decoders, beam search)
+  training/     trainer, pipeline (one full run), tuning (grid / random),
+                epoch_trainer (shared M2 loop), colorization, captioning, task_runs (comparison)
+  evaluation/   metrics, predictions, benchmark, colorization_metrics, caption_metrics, task_benchmark
+  visualization/ eda plots, result plots, Grad-CAM, task_plots (M2 figures)
   utils/        config, seed, io, tracking (MLflow)
   cli.py        command line entry point
 tests/          pytest unit tests
@@ -107,4 +213,6 @@ for bit-exact runs). Every run folder stores its resolved `config.yaml`, `metric
 
 See the references section of the report. Key sources: Wah et al. 2011 (CUB-200-2011), Reed et al. 2016
 (captions), He et al. 2016 (ResNet), Tan & Le 2019 (EfficientNet), Liu et al. 2022 (ConvNeXt),
-Selvaraju et al. 2017 (Grad-CAM).
+Selvaraju et al. 2017 (Grad-CAM), Ronneberger et al. 2015 (U-Net), Zhang et al. 2016 (Colorful Image
+Colorization, Lab formulation), Xu et al. 2015 (Show, Attend and Tell), Vaswani et al. 2017 (Transformer),
+Papineni et al. 2002 (BLEU), Lin 2004 (ROUGE), Li et al. 2022 (BLIP).

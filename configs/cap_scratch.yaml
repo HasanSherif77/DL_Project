@@ -1,0 +1,10 @@
+# Captioning on top of the FROM-SCRATCH encoder of Milestone 1 (how much does a better encoder help?).
+base: cap_transformer.yaml
+run_name: cap_transformer_scratch
+
+encoder:
+  checkpoint: outputs/runs/scratch_resnet/best.pt
+
+model:
+  name: scratch_resnet
+  pretrained: false

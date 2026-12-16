@@ -211,7 +211,6 @@ def test_cli_eda_train_gradcam(tmp_path):
     assert main(["gradcam", "--checkpoint", str(ckpt), "--num-correct", "2", "--num-wrong", "2",
                  "--override", f"paths.outputs={tmp_path}"]) == 0
     assert main(["compare", "--config", cfg, *ov]) == 0
-    assert main(["train", "--task", "caption", "--config", cfg]) == 2  # Milestone 2 task
 
 
 # ---- Hugging Face loader (mocked in the exact CUB format: image, label, description, file_name, id) -------
