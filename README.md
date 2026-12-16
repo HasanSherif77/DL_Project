@@ -81,6 +81,53 @@ Every run folder (`outputs/runs/<run>/`) contains `best.pt`, `config.yaml`, `his
 worst test images by PSNR; captioning: generated vs reference captions, best/worst by ROUGE-L, and
 `test_captions.csv` with every generated caption). MLflow experiments: `cub-colorization`, `cub-captioning`.
 
+## Results (Kaggle, 2x T4, seed 42)
+
+Trained models, logs and all figures: **[Google Drive](https://drive.google.com/drive/folders/19k55tb04HYm3n8gG9hjNBad3my056PY1?usp=sharing)** (`outputs/runs/<run>/best.pt`).
+The final model of every task is selected on the **validation** split; the test split is used once at the end.
+
+### Milestone 1 - classification (200 species, 5,794 test images)
+
+| Model | Pretrained | Params | Val acc | Test acc | Test top-5 | Test macro F1 |
+|---|---|---|---|---|---|---|
+| **ConvNeXt-Tiny** (selected) | ImageNet | 28.0M | 85.8% | **83.9%** | 95.9% | 0.838 |
+| ResNet-50 | ImageNet | 23.9M | 82.1% | 82.1% | 95.0% | 0.820 |
+| ResNet-18 | ImageNet | 11.3M | 78.3% | 76.1% | 93.2% | 0.760 |
+| Scratch ResNet, 90 epochs | no | 2.9M | 55.4% | 53.5% | 79.9% | 0.531 |
+| Scratch ResNet, 60 epochs | no | 2.9M | 49.5% | 48.4% | 76.4% | 0.477 |
+
+Transfer learning adds about 23-30 points over the same data trained from scratch.
+Hyperparameter tuning (grid and random search, 12 trials each, 6 epochs per trial) is in `outputs/tuning/`.
+
+### Milestone 2 - colourisation (test split)
+
+| Model | PSNR (dB) | SSIM | MAE_ab | Colourfulness ratio |
+|---|---|---|---|---|
+| **U-Net + ResNet-18, fine-tuned** (selected) | **24.25** | **0.937** | **8.53** | 0.71 |
+| U-Net + ResNet-18, frozen | 24.08 | 0.936 | 8.75 | 0.61 |
+| U-Net + scratch encoder | 23.90 | 0.935 | 9.09 | 0.62 |
+| Grayscale baseline (a = b = 0) | 22.63 | 0.928 | 11.23 | 0.00 |
+
+### Milestone 2 - captioning (test split)
+
+| Model | BLEU-1 | BLEU-4 | ROUGE-L |
+|---|---|---|---|
+| Transformer + ResNet-18 | **0.922** | 0.648 | 0.737 |
+| **LSTM + attention + ResNet-18** (best validation BLEU-4: 0.683) | 0.911 | **0.665** | **0.739** |
+| Transformer + scratch encoder | 0.915 | 0.651 | 0.736 |
+| Nearest-neighbour retrieval (same encoder) | 0.721 | 0.219 | 0.458 |
+| BLIP base, zero-shot | 0.286 | 0.015 | 0.287 |
+
+**Limitation.** The decoders learn a small set of sentence templates and fill in the colours and the beak
+shape from the image ("this bird has wings that are gray and has a yellow bill"). The colours are usually
+right, but the test set gets only 76 distinct captions. The reason is that the checkpoint is selected on
+BLEU-4, and in CUB, whose reference captions are very similar to each other, BLEU-4 rewards generic
+sentences: validation BLEU-4 fluctuates between epochs while the validation loss keeps falling and the
+captions become more diverse (Transformer: share of validation images with a caption no other image gets, 0.5% at epoch 1, 23% at
+epoch 20, 1.5% at the selected epoch 10). Selecting on CIDEr, which down-weights n-grams
+common to all images, is the natural next step. BLIP scores low because it writes short captions in another
+style ("a bird sitting on a branch"), not because it sees the image badly.
+
 ## 3. What each part does
 
 * **EDA** (`src/data/eda.py`): class distribution, image sizes/modes/aspect ratio, corrupted files, blur,
