@@ -1,0 +1,10 @@
+# Colourisation on the best Milestone 1 classifier, ConvNeXt-Tiny (compare with color_unet.yaml: ResNet-18).
+# The architecture is read from the checkpoint; the decoder adapts to its feature map sizes.
+base: color_unet.yaml
+run_name: color_unet_convnext
+
+encoder:
+  checkpoint: outputs/runs/convnext_tiny_finetune/best.pt
+
+model:
+  name: convnext_tiny
