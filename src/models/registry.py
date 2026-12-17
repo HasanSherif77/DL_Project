@@ -74,3 +74,60 @@ def load_classifier_from_checkpoint(path: str | Path, device="cpu") -> tuple[Ima
     model = build_classifier(cfg, num_classes=len(ckpt["class_names"]))
     model.load_state_dict(ckpt["model_state"])
     return model.to(device).eval(), ckpt
+
+
+def _plain(d) -> dict:
+    from ..utils.config import to_plain
+
+    return to_plain(d)
+
+
+def rebuild_encoder(model_cfg) -> BaseEncoder:
+    """Same architecture as ``model_cfg`` but WITHOUT downloading weights (they come from a checkpoint)."""
+    model_cfg = dict(model_cfg)
+    model_cfg["pretrained"] = False
+    return build_encoder(model_cfg)
+
+
+def build_task_encoder(cfg) -> tuple[BaseEncoder, dict]:
+    """The visual encoder for Milestone 2 (colourisation / captioning).
+
+    The brief asks for "your trained encoder" as the backbone, so the preferred source is a
+    classification checkpoint from Milestone 1 (``encoder.checkpoint``). Its weights AND its
+    architecture (model section of the stored config) are reused. Without a checkpoint the
+    encoder is built from ``cfg.model`` (e.g. ImageNet weights) and a warning explains why.
+
+    Returns ``(encoder, info)`` where ``info`` says where the weights came from (logged / saved).
+    """
+    import logging
+
+    log = logging.getLogger(__name__)
+    ecfg = cfg.get("encoder", {}) or {}
+    path = ecfg.get("checkpoint")
+    if path:
+        path = Path(path)
+        if not path.exists():
+            raise FileNotFoundError(
+                f"encoder.checkpoint '{path}' not found. Train a classifier first "
+                "(python -m src.cli train --task classification ...) or set encoder.checkpoint=null")
+        ckpt = torch.load(path, map_location="cpu", weights_only=False)
+        model_cfg = _plain(ckpt["config"]["model"])
+        model_cfg["pretrained"] = False          # weights come from the checkpoint
+        encoder = build_encoder(model_cfg)
+        prefix = "encoder."
+        state = {k[len(prefix):]: v for k, v in ckpt["model_state"].items() if k.startswith(prefix)}
+        encoder.load_state_dict(state)
+        info = {"encoder_source": "classification_checkpoint", "encoder_checkpoint": str(path),
+                "encoder_name": model_cfg["name"], "encoder_val_acc": ckpt.get("val_acc"),
+                "model_cfg": model_cfg}
+        log.info("encoder '%s' loaded from %s (val acc %.4f)", model_cfg["name"], path,
+                 float(ckpt.get("val_acc") or float("nan")))
+        return encoder, info
+    model_cfg = cfg["model"]
+    log.warning("encoder.checkpoint is not set: using '%s' (pretrained=%s) instead of the Milestone 1 "
+                "encoder. Point encoder.checkpoint to outputs/runs/<run>/best.pt for the real runs.",
+                model_cfg["name"], model_cfg.get("pretrained"))
+    info = {"encoder_source": "imagenet" if model_cfg.get("pretrained") else "random_init",
+            "encoder_checkpoint": None, "encoder_name": model_cfg["name"], "encoder_val_acc": None,
+            "model_cfg": _plain(model_cfg)}
+    return build_encoder(model_cfg), info
