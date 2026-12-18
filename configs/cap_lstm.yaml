@@ -1,0 +1,14 @@
+# Captioning with an LSTM + attention decoder ("Show, Attend and Tell"). Compare with cap_transformer.yaml.
+base: cap_transformer.yaml
+run_name: cap_lstm_resnet18
+
+caption:
+  decoder: lstm
+  d_model: 512
+  embed_dim: 256
+  hidden: 512
+  attn_dim: 256
+  dropout: 0.3
+
+train:
+  lr: 0.0005
