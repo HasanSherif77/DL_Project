@@ -1,0 +1,48 @@
+# Task 2.2 - captioning: FROZEN Milestone 1 encoder + Transformer decoder.
+#   python -m src.cli train --task caption --config configs/cap_transformer.yaml
+# Change encoder.checkpoint to the run you selected as final in Milestone 1.
+base: base.yaml
+run_name: cap_transformer_resnet18
+
+encoder:
+  checkpoint: outputs/runs/resnet18_finetune/best.pt   # null -> uses model.* below (ImageNet weights)
+
+model:                    # only used when encoder.checkpoint is null
+  name: resnet18
+  pretrained: true
+
+data:
+  batch_size: 64
+  eval_batch_size: 128
+  max_test_images: null   # e.g. 1000 for a faster test evaluation
+
+task_augmentation:
+  crop_scale: [0.7, 1.0]  # mild crops only: the caption must still describe what is visible
+
+caption:
+  decoder: transformer    # transformer | lstm
+  d_model: 512
+  nhead: 8
+  num_layers: 3
+  ff_dim: 2048
+  dropout: 0.2
+  proj_dropout: 0.1
+  min_freq: 3             # words seen < 3 times in the training captions -> <unk>
+  max_vocab: null
+  max_len: 30             # words; ~99% of cleaned CUB captions are shorter (see EDA)
+  beam_size: 3            # used for the final val/test evaluation and predict (greedy during training)
+  length_penalty: 0.7
+  num_examples: 8
+
+train:
+  epochs: 20
+  lr: 0.0003
+  weight_decay: 0.01
+  warmup_epochs: 1
+  label_smoothing: 0.1
+  freeze_encoder_epochs: -1   # informational: the caption trainer ALWAYS keeps the encoder frozen
+  monitor: bleu4              # checkpoint kept on the best validation BLEU-4 (greedy)
+  grad_clip: 1.0
+
+tracking:
+  experiment: cub-captioning

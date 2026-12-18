@@ -1,0 +1,26 @@
+# Offline sanity check of the captioning pipeline (synthetic images + captions, CPU, seconds):
+#   python -m src.cli train --task caption --config configs/smoke_caption.yaml
+base: smoke.yaml
+run_name: smoke_caption
+
+encoder:
+  checkpoint: null
+
+caption:
+  decoder: transformer
+  d_model: 32
+  nhead: 2
+  num_layers: 1
+  ff_dim: 64
+  dropout: 0.1
+  min_freq: 1
+  max_len: 12
+  beam_size: 2
+  length_penalty: 0.7
+  num_examples: 4
+
+train:
+  epochs: 2
+  lr: 0.003
+  label_smoothing: 0.0
+  monitor: bleu4

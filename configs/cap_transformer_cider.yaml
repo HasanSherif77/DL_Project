@@ -1,0 +1,6 @@
+# Transformer captioner, checkpoint selected on CIDEr instead of BLEU-4 (see cap_lstm_cider.yaml).
+base: cap_transformer.yaml
+run_name: cap_transformer_resnet18_cider
+
+train:
+  monitor: cider

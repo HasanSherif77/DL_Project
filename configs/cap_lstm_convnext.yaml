@@ -1,0 +1,9 @@
+# Captioning on the best Milestone 1 classifier, ConvNeXt-Tiny (compare with cap_lstm_cider.yaml: ResNet-18).
+base: cap_lstm_cider.yaml
+run_name: cap_lstm_convnext_cider
+
+encoder:
+  checkpoint: outputs/runs/convnext_tiny_finetune/best.pt
+
+model:
+  name: convnext_tiny
