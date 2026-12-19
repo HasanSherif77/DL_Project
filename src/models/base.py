@@ -25,6 +25,14 @@ class BaseEncoder(nn.Module, ABC):
     def gradcam_layer(self) -> nn.Module:
         """The last convolutional block - the layer Grad-CAM explains."""
 
+    def forward_pyramid(self, x: torch.Tensor) -> list[torch.Tensor]:
+        """Feature maps from shallow (high resolution) to deep (low resolution).
+
+        Used by the colourisation U-Net as skip connections. The default has no skips (only the
+        final map); concrete encoders override it to expose their intermediate stages.
+        """
+        return [self.forward_features(x)]
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Global-average-pooled feature vector ``[B,C]`` (the 'latent code')."""
         return F.adaptive_avg_pool2d(self.forward_features(x), 1).flatten(1)

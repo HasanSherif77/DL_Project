@@ -1,0 +1,16 @@
+# Offline sanity check of the colourisation pipeline (synthetic images, CPU, seconds):
+#   python -m src.cli train --task colorization --config configs/smoke_color.yaml
+base: smoke.yaml
+run_name: smoke_color
+
+encoder:
+  checkpoint: null
+
+colorization:
+  decoder_channels: [32, 16, 16, 8]
+  num_examples: 3
+
+train:
+  epochs: 2
+  lr: 0.003
+  monitor: psnr

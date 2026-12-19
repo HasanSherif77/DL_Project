@@ -74,6 +74,16 @@ class ScratchResNetEncoder(BaseEncoder):
     def forward_features(self, x: torch.Tensor) -> torch.Tensor:
         return self.stages(self.stem(x))
 
+    def forward_pyramid(self, x: torch.Tensor) -> list[torch.Tensor]:
+        """[stem (1/2), stage1 (1/4), stage2 (1/8), stage3 (1/16), stage4 (1/32)]."""
+        x = self.stem[:-1](x)          # everything except the max-pool
+        feats = [x]
+        x = self.stem[-1](x)
+        for stage in self.stages:
+            x = stage(x)
+            feats.append(x)
+        return feats
+
     @property
     def gradcam_layer(self) -> nn.Module:
         return self.stages[-1][-1]

@@ -1,0 +1,7 @@
+# The from-scratch baseline trained for 90 instead of 60 epochs: the best from-scratch encoder, used by
+# color_scratch.yaml and cap_scratch.yaml.
+base: cls_scratch.yaml
+run_name: scratch_90ep
+
+train:
+  epochs: 90
