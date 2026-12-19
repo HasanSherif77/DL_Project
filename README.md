@@ -87,8 +87,9 @@ worst test images by PSNR; captioning: generated vs reference captions, best/wor
 
 ## Results (Kaggle and Colab T4 GPUs, seed 42)
 
-Trained models (`outputs/runs/<run>/best.pt`), logs and all figures: **[Google Drive, first runs](https://drive.google.com/drive/folders/19k55tb04HYm3n8gG9hjNBad3my056PY1?usp=sharing)**
-and **[Google Drive, last six runs](https://drive.google.com/drive/folders/15rDhy6OCNknJBhoPD-3CIvEkoRdPxUd3?usp=sharing)** (marked with * below).
+Trained models (`runs/<run>/best.pt`), tuning trials, logs and all figures:
+**[Google Drive](https://drive.google.com/drive/folders/1rQSLrMgAt-XdDgGiy-WsBNZYvDvrieB6?usp=sharing)**.
+Results marked with * below were produced last, with PyTorch 2.14.
 To use a trained model, put its `best.pt` in `outputs/runs/<run>/` (same folder name as on Drive).
 The final model of every task is selected on the **validation** split; the test split is used once at the end.
 
